@@ -7,11 +7,13 @@ title: Completed PCB
 This is my finished **LiDAR subsystem** board: the [PCB](../06-PCB/PCB.md) from JLCPCB, hand-soldered with the parts in the [BOM](../03-BOM/BOM.md), running the [microcontroller code](../07-Microcontroller-Code/Microcontroller-Code.md). It powers the Waveshare D500 LiDAR from its own barrel-jack supply, reads every scan on the PIC18F57Q43 Curiosity Nano, and streams the point cloud to the PC while it decides whether there is an obstacle in front of the robot.
 
 ![LiDAR board working with the console](Working_PCB_LK.gif)
+
 **Figure 1:** The board running with the D500 LiDAR spinning. The LiDAR Console on the laptop shows the live point cloud, and the board's LEDs show its state.
 
 ## The Assembled Board
 
 ![Assembled LiDAR board](Completed_PCB_LK.jpg)
+
 **Figure 2:** The assembled board, powered and running. Click any image to enlarge it.
 
 | Area | What's on it |
@@ -28,6 +30,7 @@ This is my finished **LiDAR subsystem** board: the [PCB](../06-PCB/PCB.md) from 
 ## Working Setup
 
 ![Board, LiDAR and console on the bench](Working_Setup_LK.jpg)
+
 **Figure 3:** The full test setup: the board (left), the D500 LiDAR (middle) and the LiDAR Console on the laptop. The console shows a 9.9 Hz scan rate, about 416 packets per second, 0 CRC errors and 500 points per scan. An object in front of the LiDAR puts 25 points inside the 500 mm detection zone, so the board reports **OBSTACLE** (`1`) to the MASTER.
 
 ## Bring-Up Notes

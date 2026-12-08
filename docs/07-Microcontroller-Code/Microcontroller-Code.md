@@ -77,6 +77,7 @@ The button SW1 has five selectable modes. In the default **Combo** mode, a short
 ## LiDAR Console
 
 ![LiDAR Console](LiDAR_Console_LK.png)
+
 **Figure 1:** The LiDAR Console in Edge. It shows the point cloud with the robot's front at the top, the amber detection cone, the value sent to the MASTER, telemetry, a 30-second front-distance chart and an event log. This screenshot was taken right after the board was unplugged, so it shows OFFLINE over the last scan. Click the image to enlarge it.
 
 The console connects to the board through the browser's Web Serial API (Chrome or Edge). Every setting is a slider or switch that applies to the board immediately:
