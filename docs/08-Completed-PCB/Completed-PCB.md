@@ -6,7 +6,7 @@ title: Completed PCB
 
 This is my finished **LiDAR subsystem** board: the [PCB](../06-PCB/PCB.md) from JLCPCB, hand-soldered with the parts in the [BOM](../03-BOM/BOM.md), running the [microcontroller code](../07-Microcontroller-Code/Microcontroller-Code.md). It powers the Waveshare D500 LiDAR from its own barrel-jack supply, reads every scan on the PIC18F57Q43 Curiosity Nano, and streams the point cloud to the PC while it decides whether there is an obstacle in front of the robot.
 
-![LiDAR board working with the console](Working_PCB_LK.gif)
+![LiDAR board working with the console](Working_PCB_LK.gif){ width="100%" }
 
 **Figure 1:** The board running with the D500 LiDAR spinning. The LiDAR Console on the laptop shows the live point cloud, and the board's LEDs show its state.
 
