@@ -8,7 +8,7 @@ as part of<br>
 for<br>
 <font size= "5"> Team 1 (Group 101) </font><br>
 
-<em>Last updated: November 15, 2026</em>
+<em>Last updated: December 7, 2026</em>
 </center>
 
 ## Introduction
@@ -31,3 +31,5 @@ I am responsible for the LiDAR subsystem: a standalone board with its own PIC18F
 * [Schematics](04-Schematic/Schematics.md): LiDAR board schematic (KiCad), PDF and project ZIP
 * [Power Budget](05-Power-Budget/Power-Budget.md): +5 V rail current, regulator headroom, power sources, and battery life
 * [PCB Design](06-PCB/PCB.md): two-layer board layout, 3D view, design notes, KiCad project and Gerber files
+* [Microcontroller Code](07-Microcontroller-Code/Microcontroller-Code.md): LiDAR board firmware, MPLAB X project package, PC console and MASTER-side code
+* [Completed PCB](08-Completed-PCB/Completed-PCB.md): photos and video of the assembled, working board
