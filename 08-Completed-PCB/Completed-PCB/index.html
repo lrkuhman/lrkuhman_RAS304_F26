@@ -1314,11 +1314,11 @@
 
 <h2 id="overview">Overview</h2>
 <p>This is my finished <strong>LiDAR subsystem</strong> board: the <a href="../../06-PCB/PCB/">PCB</a> from JLCPCB, hand-soldered with the parts in the <a href="../../03-BOM/BOM/">BOM</a>, running the <a href="../../07-Microcontroller-Code/Microcontroller-Code/">microcontroller code</a>. It powers the Waveshare D500 LiDAR from its own barrel-jack supply, reads every scan on the PIC18F57Q43 Curiosity Nano, and streams the point cloud to the PC while it decides whether there is an obstacle in front of the robot.</p>
-<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../Working_PCB_LK.gif" data-desc-position="bottom"><img alt="LiDAR board working with the console" src="../Working_PCB_LK.gif"></a>
-<strong>Figure 1:</strong> The board running with the D500 LiDAR spinning. The LiDAR Console on the laptop shows the live point cloud, and the board's LEDs show its state.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../Working_PCB_LK.gif" data-desc-position="bottom"><img alt="LiDAR board working with the console" src="../Working_PCB_LK.gif"></a></p>
+<p><strong>Figure 1:</strong> The board running with the D500 LiDAR spinning. The LiDAR Console on the laptop shows the live point cloud, and the board's LEDs show its state.</p>
 <h2 id="the-assembled-board">The Assembled Board</h2>
-<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../Completed_PCB_LK.jpg" data-desc-position="bottom"><img alt="Assembled LiDAR board" src="../Completed_PCB_LK.jpg"></a>
-<strong>Figure 2:</strong> The assembled board, powered and running. Click any image to enlarge it.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../Completed_PCB_LK.jpg" data-desc-position="bottom"><img alt="Assembled LiDAR board" src="../Completed_PCB_LK.jpg"></a></p>
+<p><strong>Figure 2:</strong> The assembled board, powered and running. Click any image to enlarge it.</p>
 <table>
 <thead>
 <tr>
@@ -1362,8 +1362,8 @@
 </tbody>
 </table>
 <h2 id="working-setup">Working Setup</h2>
-<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../Working_Setup_LK.jpg" data-desc-position="bottom"><img alt="Board, LiDAR and console on the bench" src="../Working_Setup_LK.jpg"></a>
-<strong>Figure 3:</strong> The full test setup: the board (left), the D500 LiDAR (middle) and the LiDAR Console on the laptop. The console shows a 9.9 Hz scan rate, about 416 packets per second, 0 CRC errors and 500 points per scan. An object in front of the LiDAR puts 25 points inside the 500 mm detection zone, so the board reports <strong>OBSTACLE</strong> (<code>1</code>) to the MASTER.</p>
+<p><a class="glightbox" data-type="image" data-width="auto" data-height="auto" href="../Working_Setup_LK.jpg" data-desc-position="bottom"><img alt="Board, LiDAR and console on the bench" src="../Working_Setup_LK.jpg"></a></p>
+<p><strong>Figure 3:</strong> The full test setup: the board (left), the D500 LiDAR (middle) and the LiDAR Console on the laptop. The console shows a 9.9 Hz scan rate, about 416 packets per second, 0 CRC errors and 500 points per scan. An object in front of the LiDAR puts 25 points inside the 500 mm detection zone, so the board reports <strong>OBSTACLE</strong> (<code>1</code>) to the MASTER.</p>
 <h2 id="bring-up-notes">Bring-Up Notes</h2>
 <ul>
 <li><strong>JP1 must be fitted</strong> for the board to power the Nano. Without it, the Nano only runs when its USB cable is plugged in. The Schottky diode D2 keeps the USB port and the board's 5 V rail from back-feeding each other, so USB and the barrel jack can be connected at the same time.</li>
