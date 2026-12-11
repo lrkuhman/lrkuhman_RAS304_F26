@@ -15,8 +15,8 @@ for<br>
 
 This datasheet documents my individual subsystem, the **LiDAR subsystem**, for OpenField, our RAS 304 team project. It collects the block diagram, component selections, bill of materials, schematic, power budget, PCB, code and final results for the LiDAR board.
 
-![The final LiDAR board](08-Completed-PCB/Completed_PCB_LK.jpg)
-**Figure 1:** My final, working LiDAR board.
+![My LiDAR board working, with the live point cloud in the LiDAR Console](08-Completed-PCB/Working_PCB_LK.gif){ width="100%" }
+**Figure 1:** My final LiDAR board running with the D500 LiDAR spinning. The LiDAR Console on the laptop shows the live point cloud.
 
 ### Project Summary
 
