@@ -4,6 +4,11 @@
 #include "mcc_generated_files/system/system.h"
 #include "lidar_rx.h"                 // LIDAR: LiDAR board link (Landon K.)
 #include "motor_link.h"               // MOTOR: drive signal to the motor board (Mimi N.)
+#include "spray_link.h"               // SPRAY: commands to the spray board (Tony / Thanh H.)
+#include "cliff_link.h"               // CLIFF: cliff sensor board link (Jae H.)
+
+// SPRAY: 1 = spray while printing and driving (LiDAR clear), 0 = only the DOWN spray test
+#define SPRAY_WHILE_DRIVING 1
 
 #ifndef _XTAL_FREQ
 #define _XTAL_FREQ 64000000UL
@@ -294,9 +299,16 @@ void LIDAR_Display_Task(void)
     {
         LIDAR_Print_Row(0, 2, LIDAR_StatusText());
 
+        LIDAR_Print_Row(17, 1, CLIFF_StatusText());    // CLIFF: "C--" clear, "CLF" cliff
+
         if (printing == 1)
         {
-            if (state == LIDAR_CLEAR)
+            if (state == LIDAR_CLEAR && CLIFF_Stop())
+            {
+                LIDAR_Print_Row(0, 0, "PAUSED - CLIFF      ");
+                // MOTOR_Run() in the main loop stops the motors
+            }
+            else if (state == LIDAR_CLEAR)
             {
                 LIDAR_Print_Row(0, 0, "PRINTING - DRIVING  ");
                 // MOTOR_Run() in the main loop drives the motors
@@ -447,7 +459,7 @@ void Print_Menu(void)
 
     if (printing == 0)
     {
-        LCD_Print("SEL:START UP:MOTORS");
+        LCD_Print("SEL:GO UP:MTR DN:SPR");
     }
     else
     {
@@ -505,6 +517,89 @@ void Motor_Test(void)
 
     MOTOR_Run(0);                       // stop now (not after the 300 ms timeout)
     LED3_SetLow();
+
+    while (BTN_BACK_GetValue() == 0);   // BACK used to stop: stay on this screen
+
+    Print_Menu();
+}
+
+
+// ========================================
+// SPRAY TEST (DOWN on the Start Printing screen)
+// Turns the spray board on for 5 s, ignoring the LiDAR, and shows what
+// the spray board reports back. BACK stops it early.
+// ========================================
+
+static void Spray_Show_Report(void)
+{
+    uint8_t r = SPRAY_Report();
+    LCD_SetCursor(0, 2);
+    if (r == SPRAY_REPORT_ON)       LCD_Print("BOARD SAYS: ON      ");
+    else if (r == SPRAY_REPORT_OFF) LCD_Print("BOARD SAYS: OFF     ");
+    else                            LCD_Print("BOARD: NO REPLY     ");
+}
+
+void Spray_Test(void)
+{
+    LCD_Clear();
+
+    LCD_SetCursor(5, 0);
+    LCD_Print("SPRAY TEST");
+
+    LCD_SetCursor(0, 3);
+    LCD_Print("BACK TO STOP");
+
+    while (BTN_DOWN_GetValue() == 0);   // wait for DOWN to be released
+
+    uint16_t start = LIDAR_Millis();
+    uint16_t elapsed = 0;
+    uint8_t  shown = 0xFF;
+    uint8_t  shown_r = 0xFF;
+
+    while (elapsed < 5000)
+    {
+        SPRAY_Set(1);                   // keep the spray command going
+        LED4_SetHigh();
+
+        uint8_t left = (uint8_t)((5000 - elapsed + 999) / 1000);
+        if (left != shown)
+        {
+            shown = left;
+            char t[21] = "TIME LEFT: 5 s";
+            t[11] = (char)('0' + left);
+            LCD_SetCursor(0, 1);
+            LCD_Print(t);
+        }
+
+        if (SPRAY_Report() != shown_r)
+        {
+            shown_r = SPRAY_Report();
+            Spray_Show_Report();
+        }
+
+        if (BTN_BACK_GetValue() == 0) break;
+
+        elapsed = (uint16_t)(LIDAR_Millis() - start);
+    }
+
+    SPRAY_Set(0);                       // stop now (not after the 300 ms timeout)
+    LED4_SetLow();
+
+    LCD_SetCursor(0, 1);
+    LCD_Print("SPRAY OFF           ");
+
+    // Show the board's reply for 1.5 s so the OFF can be seen
+    start = LIDAR_Millis();
+    shown_r = 0xFF;
+    while ((uint16_t)(LIDAR_Millis() - start) < 1500)
+    {
+        SPRAY_Set(0);
+        if (SPRAY_Report() != shown_r)
+        {
+            shown_r = SPRAY_Report();
+            Spray_Show_Report();
+        }
+    }
 
     while (BTN_BACK_GetValue() == 0);   // BACK used to stop: stay on this screen
 
@@ -670,6 +765,10 @@ int main(void)
 
     MOTOR_Initialize();                 // MOTOR: RD3 drive signal to the motor board
 
+    SPRAY_Initialize();                 // SPRAY: UART1 to the spray board (TX RC5, RX RC4)
+
+    CLIFF_Initialize();                 // CLIFF: signal from the cliff board on RF0
+
     PULLUP_POWER_SetHigh();
 
     LCD_Initialize();
@@ -680,12 +779,19 @@ int main(void)
     {
         LIDAR_Display_Task();           // LIDAR: LCD + LEDs from the LiDAR board
 
-        // MOTOR: drive only while printing AND the LiDAR says the path is clear.
-        // An obstacle, a lost LiDAR board or BACK stops the motors.
-        MOTOR_Run(printing == 1 && LIDAR_State() == LIDAR_CLEAR);
+        // MOTOR: drive only while printing AND the LiDAR says the path is clear AND
+        // the cliff sensors see floor. An obstacle, a cliff, a lost LiDAR or cliff
+        // board (once heard) or BACK stops the motors.
+        MOTOR_Run(printing == 1 && LIDAR_State() == LIDAR_CLEAR && !CLIFF_Stop());
 
         if (MOTOR_Running()) LED3_SetHigh();    // LED3 = motors driving
         else                 LED3_SetLow();
+
+        // SPRAY: mark the floor only while printing AND the LiDAR says the path is clear
+        SPRAY_Set(SPRAY_WHILE_DRIVING && printing == 1 && LIDAR_State() == LIDAR_CLEAR && !CLIFF_Stop());
+
+        if (SPRAY_Commanded()) LED4_SetHigh();  // LED4 = spraying
+        else                   LED4_SetLow();
 
         // UP BUTTON
 
@@ -719,6 +825,10 @@ int main(void)
             if (menu == 3)
             {
                 LIDAR_Send('-');            // LIDAR: shorter detection range
+            }
+            else if (menu == 2 && printing == 0)
+            {
+                Spray_Test();               // SPRAY: 5 s spray test
             }
             else if (menu == 0 || menu == 1)
             {

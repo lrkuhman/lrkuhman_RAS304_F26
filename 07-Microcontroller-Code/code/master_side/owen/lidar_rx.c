@@ -6,6 +6,8 @@
 #include <xc.h>
 #include "lidar_rx.h"
 #include "motor_link.h"
+#include "spray_link.h"
+#include "cliff_link.h"
 
 static volatile uint16_t ms_count;       // 1 ms tick from Timer0
 static volatile uint16_t last_rx_ms;     // time of the last valid line
@@ -80,6 +82,8 @@ void LIDAR_InterruptHandler(void)
         PIR3bits.TMR0IF = 0;
         ms_count++;
         MOTOR_Tick(ms_count);                               // drive signal to the motor board
+        SPRAY_Tick(ms_count);                               // commands to the spray board
+        CLIFF_Tick(ms_count);                               // cliff signal debounce
         // No valid message for 1.5 s: stop transmitting and try the other pin
         // (RD1 <-> RD2), so it works whichever pin the LiDAR board's TX is on.
         if ((!have_rx || (uint16_t)(ms_count - last_rx_ms) >= 1500u) &&
@@ -94,6 +98,7 @@ void LIDAR_InterruptHandler(void)
     if (PIE8bits.U2RXIE && PIR8bits.U2RXIF) {               // byte(s) from the LiDAR board
         while (!U2FIFObits.RXBE) { raw_count++; parse_byte(U2RXB); }
     }
+    SPRAY_RxInterrupt();                                    // replies from the spray board (UART1)
     if (U2ERRIRbits.FERIF) U2ERRIRbits.FERIF = 0;           // framing error (wrong baud or noise)
     if (U2ERRIRbits.RXFOIF) { U2ERRIRbits.RXFOIF = 0; p_bad = 1; }   // overflow: drop the line
 }
