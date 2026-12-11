@@ -4,13 +4,13 @@ title: Microcontroller Code
 
 ## Overview
 
-This is the code I used to verify my **LiDAR subsystem** hardware. It runs on the PIC18F57Q43 Curiosity Nano that plugs into my [PCB](../06-PCB/PCB.md), and it's written in C for the XC8 v3.10 compiler with no MCC-generated code.
+This is the final code for my **LiDAR subsystem** (firmware v4), which I also used to verify the hardware. It runs on the PIC18F57Q43 Curiosity Nano that plugs into my [PCB](../06-PCB/PCB.md), and it's written in C for the XC8 v3.10 compiler with no MCC-generated code.
 
 The firmware does four things:
 
 1. Reads the Waveshare D500 LiDAR on **UART1** (RC7, 230400 baud) and checks the CRC-8 of every 47-byte packet.
 2. Once per scan (about 10 times a second), decides whether there is an obstacle in front of the robot. An obstacle means at least *min hits* points closer than the detection range, inside a ±cone around the robot's front.
-3. Sends the result to the team's MASTER board on **UART2** over the 8-pin ribbon (RB0 = TX on pin 2, RB1 = RX on pin 1, GND on pin 8). It sends `1\n` for obstacle and `0\n` for clear, every 100 ms and immediately when the value changes.
+3. Talks to the team's MASTER board on **UART2** over the 8-pin ribbon (RB0 = TX on pin 2, RB1 = RX on pin 1, GND on pin 8). It sends `F,DDDD,RRRR\n` (obstacle flag, closest distance in mm, detection range in mm) every 100 ms and immediately when the flag changes, and it accepts commands from the MASTER: `T` runs an LED test, and `+` / `-` change the detection range.
 4. Streams the raw scan and a status frame to the PC over the Nano's USB COM port, and accepts commands that change and save every setting.
 
 The board works as a standalone obstacle sensor: it doesn't need the PC to run. The PC console is for viewing the point cloud, tuning settings and testing.
@@ -20,12 +20,15 @@ The board works as a standalone obstacle sensor: it doesn't need the PC to run. 
 | File | What it is |
 | --- | --- |
 | [LiDAR_Board_LK.X.zip](LiDAR_Board_LK.X.zip) | **MPLAB X project package** (source, Makefile, project configuration and prebuilt HEX). Open it in MPLAB X v6.35 or later. |
-| [main.c](code/main.c) | Firmware source (firmware v3) |
+| [main.c](code/main.c) | Firmware source (firmware v4) |
 | [LiDAR_Board_LK.hex](code/LiDAR_Board_LK.hex) | Prebuilt firmware. Drag it onto the CURIOSITY drive to program the Nano. |
 | [LiDAR_Visualizer.html](code/LiDAR_Visualizer.html) | LiDAR Console, the PC tool shown below. Opens in Chrome or Edge. |
 | [lidar_view.py](code/lidar_view.py) | Simple Python point-cloud viewer (pyserial, matplotlib, numpy) |
-| [lidar_link.c](code/master_side/lidar_link.c) / [lidar_link.h](code/master_side/lidar_link.h) | Drop-in code for the MASTER board that reads my board's messages and detects a lost link |
-| [README.txt](code/README.txt) | Full protocol, LED, button and jumper reference |
+| [lidar_rx.c](code/master_side/owen/lidar_rx.c) / [lidar_rx.h](code/master_side/owen/lidar_rx.h) | Receiver I wrote for Owen's MASTER board: reads my board's messages, detects a lost link and sends the `T`, `+` and `-` commands |
+| [main.c (MASTER)](code/master_side/owen/main.c) | Owen's MASTER code with the LiDAR display, range control, LED test and motor test added |
+| [motor_link.c](code/master_side/owen/motor_link.c) / [motor_link.h](code/master_side/owen/motor_link.h) | MASTER side of the drive signal to Mimi's motor board (RD3) |
+| [main.c (motor board)](code/master_side/mimi/main.c) / [motor_test.c](code/master_side/mimi/motor_test.c) | Mimi's motor board firmware that follows the MASTER's drive signal, and a stand-alone motor loop test |
+| [README.md](code/README.md) | Full protocol, LED, button and jumper reference |
 
 ## Programming the Board
 
@@ -57,12 +60,17 @@ The Nano is programmed over USB, either by clicking **Make and Program Device** 
 | Item | Default |
 | --- | --- |
 | Format | 9600 baud, 8N1, 3.3 V logic |
-| Board sends | `1\n` = obstacle, `0\n` = clear, every 100 ms and immediately when the value changes |
-| Board accepts | `?`, which makes it answer right away |
-| LiDAR lost | Sends `1` (fail-safe) |
-| MASTER side | Treats no message for 1 s as "LiDAR board lost" (`lidar_link.c`) |
+| Board sends | `F,DDDD,RRRR\n`. F is `1` for obstacle or `0` for clear, DDDD is the closest point in the detection cone in mm (`9999` = nothing there), RRRR is the detection range in mm. Example: `1,0466,0500`. Sent every 100 ms and immediately when the flag changes. |
+| Board accepts | `T` = LED test (red 0.5 s, green 0.5 s, both 1 s), `+` / `-` = next longer / shorter range preset |
+| LiDAR lost | Sends `1,9999,RRRR` (fail-safe obstacle) |
+| MASTER side | Treats no message for 1 s as "LiDAR board lost" (PR-14), in `lidar_rx.c` |
 
-The baud rate, ASCII vs. raw-byte format, meaning of `1`, report period and lost-LiDAR behavior can all be changed from the console without reprogramming, so the board can match the MASTER's code.
+The baud rate, message format, meaning of `1`, report period and lost-LiDAR behavior can all be changed from the console without reprogramming.
+
+### Team Integration
+
+* **Owen's MASTER board:** I added `lidar_rx.c` and a display task to Owen's code. His LCD shows the link state in the main menu corner, "LIDAR:CLEAR 1250mm" or "LIDAR:OBSTACLE 466mm" on the printing screen, and the message count, message age and detection range on the System Status screen. UP and DOWN on that screen change my board's range, and his LED test also runs the same pattern on my board's LEDs. His receiver listens on RD1/RD2 with TTL input levels, and his transmit pin is open-drain, using my board's R4 pull-up (JP4 on).
+* **Mimi's motor board:** while printing and the LiDAR reports clear, Owen's RD3 toggles every 5 ms. Mimi's board drives both motors forward only while that toggling keeps arriving, so an obstacle, a lost LiDAR board, BACK or an unplugged cable stops the motors. Owen's Start Printing screen also has a 5-second motor test (UP) that ignores the LiDAR.
 
 ## LEDs and Button
 
@@ -103,4 +111,5 @@ It also has test buttons (force obstacle, latch STOP, next range, aim) and a dem
 | Obstacle detection | Passed. Objects placed in front of the LiDAR switch the output to `1` and the red LED on; removing them switches it back to `0`. |
 | Fail-safe | Passed. With the LiDAR unpowered, the board reports `1` and the console shows "LiDAR lost - fail-safe". |
 | Settings over USB | Passed. Read, change, save to EEPROM, revert and defaults all checked; saved settings are still there after the board restarts. |
-| Team UART output | The board sends a message every 100 ms on UART2 (the console counts them). The ribbon connection to the MASTER board is checked during the team integration. |
+| Team link to the MASTER | Passed. Owen's LCD shows the obstacle flag, closest distance and range from my board, and switches to "LIDAR:OBSTACLE" when something is placed in front of the LiDAR. |
+| Commands from the MASTER | Passed. Owen's LED test runs the red/green/both pattern on my board's LEDs, and UP/DOWN on his System Status screen change my detection range. |

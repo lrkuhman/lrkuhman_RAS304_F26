@@ -76,4 +76,4 @@ The test firmware ([main.c](test-code/main.c), stage 6) and the point-cloud view
 ## Resources
 
 * The schematic as a high-resolution PDF is available [*here*](LiDAR_Subsystem_LK_Schematic.pdf).
-* The current KiCad project (schematic, PCB, and custom symbol and footprint libraries) is on the [PCB Design](../06-PCB/PCB.md) page.
+* The final KiCad ECAD project ZIP (schematic, PCB, and the custom symbol library `LK_CustomParts` and footprint library `Footprints_LK`) is available [*here*](../06-PCB/LiDAR_Subsystem_LK_PCB.zip). It is the same file linked on the [PCB Design](../06-PCB/PCB.md) page.

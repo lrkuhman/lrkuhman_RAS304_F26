@@ -96,8 +96,8 @@ Pin assignments for the Curiosity Nano, matching the [schematic](../04-Schematic
 | LiDAR motor speed (not used) | RC6 | GPIO, high-impedance input | Input | D500 pin 2 (PWM) through R2. Left unconnected (floating), so the D500 uses its internal 10 Hz speed control |
 | Team bus TX | RB0 | UART2 TX (PPS) | Output | Ribbon (J3) pin 2 → MASTER RX |
 | Team bus RX | RB1 | UART2 RX (PPS) | Input | Ribbon (J3) pin 1 ← MASTER TX, with 10 k pull-up R4 |
-| Debug LED | RD0 | GPIO | Output | Red LED D3 (heartbeat) |
-| Status LED | RD1 | GPIO | Output | Green LED D4 ("LiDAR OK") |
+| Debug LED | RD0 | GPIO (software PWM) | Output | Red LED D3 (on while reporting an obstacle) |
+| Status LED | RD1 | GPIO (software PWM) | Output | Green LED D4 (flickers on LiDAR data) |
 | Pushbutton | RA4 | GPIO, Schmitt-trigger input | Input | SW1 (active-low, RC debounced) |
 | Debug serial TX / RX | RF0 / RF1 | UART5 (PPS) to the on-board debugger | Output / Input | USB virtual COM port (development only) |
 | Spare | RA0–RA3, RA5, RC2–RC4, RD2–RD7, RE0–RE1 | GPIO / ADC / I²C / SPI | — | Expansion headers J4 and J5 |
@@ -106,21 +106,25 @@ Pin assignments for the Curiosity Nano, matching the [schematic](../04-Schematic
 
 ## Microcontroller Configuration (MCC)
 
-Peripheral settings, matching the tested firmware ([main.c](../04-Schematic/test-code/main.c)).
+Peripheral settings for the final firmware (v4, [main.c](../07-Microcontroller-Code/code/main.c)). The code sets the registers directly instead of using MCC-generated files, so this table lists every module and pin the final code uses.
 
 | Module | Setting | Value |
 | --- | --- | --- |
 | **System clock** | Oscillator | HFINTOSC, 64 MHz (no external crystal) |
 | | Watchdog timer | Off |
 | | Programming | Low-voltage programming on (Curiosity Nano) |
-| **UART1 (LiDAR)** | Mode | Asynchronous 8-bit, receive only, 8N1 |
+| | Interrupts | Single interrupt routine (vector table off, MVECEN = OFF) |
+| **UART1 (LiDAR)** | Mode | Asynchronous 8-bit, receive only, 8N1, receive interrupt into a ring buffer |
 | | Baud rate | 230400 (U1BRG = 68, BRGS = 1 → 231,884 baud, +0.6% error) |
 | | Pins | RX ← RC7 (U1RXPPS) |
-| **UART2 (team bus)** | Mode | Asynchronous 8-bit, transmit and receive, 8N1 |
-| | Baud rate | 115200 (U2BRG = 138, BRGS = 1 → 115,108 baud, −0.08% error) |
+| **UART2 (team link to the MASTER)** | Mode | Asynchronous 8-bit, transmit and receive, 8N1 |
+| | Baud rate | 9600 default (U2BRG = 1666, BRGS = 1 → 9598 baud, −0.02% error). 19200, 38400, 57600 or 115200 can be picked in the console. |
 | | Pins | TX → RB0 (RB0PPS), RX ← RB1 (U2RXPPS) |
-| **UART5 (debug, development only)** | Mode | Asynchronous 8-bit, transmit and receive, through the on-board debugger's USB serial port |
+| **UART5 (PC link, development and tuning)** | Mode | Asynchronous 8-bit, transmit and receive, 230400 baud, through the on-board debugger's USB serial port |
 | | Pins | TX → RF0, RX ← RF1 |
-| **GPIO** | Outputs | RD0 (debug LED), RD1 (status LED) |
+| **Timer0** | Use | 1 ms system tick (timeouts, report period, button timing) |
+| **Timer2** | Use | 16 kHz interrupt for the 32-step software PWM that dims both LEDs (500 Hz PWM, default brightness 6 of 32) |
+| **NVM (data EEPROM)** | Use | Stores the 31-byte settings block with a CRC at 0x380000, so settings survive power-off |
+| **GPIO** | Outputs | RD0 (red debug LED), RD1 (green LiDAR LED) |
 | | Inputs | RA4 (button, Schmitt-trigger input level), RC6 (LiDAR PWM, left high-impedance) |
 | | Analog | Disabled (ANSEL = 0) on every pin used above |

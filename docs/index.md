@@ -8,12 +8,15 @@ as part of<br>
 for<br>
 <font size= "5"> Team 1 (Group 101) </font><br>
 
-<em>Last updated: December 7, 2026</em>
+<em>Last updated: December 10, 2026</em>
 </center>
 
 ## Introduction
 
-This datasheet documents my individual subsystem, the **LiDAR subsystem**, for OpenField, our RAS 304 team project. It collects the block diagram, component selections, bill of materials, schematic, power budget, and PCB for the LiDAR board.
+This datasheet documents my individual subsystem, the **LiDAR subsystem**, for OpenField, our RAS 304 team project. It collects the block diagram, component selections, bill of materials, schematic, power budget, PCB, code and final results for the LiDAR board.
+
+![The final LiDAR board](08-Completed-PCB/Completed_PCB_LK.jpg)
+**Figure 1:** My final, working LiDAR board.
 
 ### Project Summary
 
@@ -30,6 +33,8 @@ I am responsible for the LiDAR subsystem: a standalone board with its own PIC18F
 * [BOM](03-BOM/BOM.md): every part on the board, with reference designators
 * [Schematics](04-Schematic/Schematics.md): LiDAR board schematic (KiCad), PDF and project ZIP
 * [Power Budget](05-Power-Budget/Power-Budget.md): +5 V rail current, regulator headroom, power sources, and battery life
-* [PCB Design](06-PCB/PCB.md): two-layer board layout, 3D view, design notes, KiCad project and Gerber files
+* [PCB Design](06-PCB/PCB.md): two-layer board layout, 3D view, bare and finished board photos, design notes, KiCad project and Gerber files
 * [Microcontroller Code](07-Microcontroller-Code/Microcontroller-Code.md): LiDAR board firmware, MPLAB X project package, PC console and MASTER-side code
 * [Completed PCB](08-Completed-PCB/Completed-PCB.md): photos and video of the assembled, working board
+* [Hardware V2.0](09-Hardware-V2/Hardware-V2.md): what I would change in a second version of the board, and why
+* [Resources](10-Resources/Resources.md): final MPLAB X code project, KiCad project, Gerbers and other source files

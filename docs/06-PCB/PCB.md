@@ -29,6 +29,21 @@ This is the printed circuit board (PCB) for my **LiDAR subsystem**, laid out in 
 ![Bottom of the board](PCB_bottom.png)
 **Figure 3:** Bottom of the board.
 
+## Board Photos
+
+### Bare board (before soldering)
+
+![Bare PCB, top](Bare_PCB_Top_LK.jpg)
+**Figure 4:** Top of the bare board from JLCPCB, before any parts were soldered. The large "LK TEAM 101" label sits inside the Curiosity Nano's outline.
+
+![Bare PCB, bottom](Bare_PCB_Bottom_LK.jpg)
+**Figure 5:** Bottom of the bare board, with the ground pour and the bottom-layer traces.
+
+### Finished board (after soldering and testing)
+
+![Assembled and tested LiDAR board](../08-Completed-PCB/Completed_PCB_LK.jpg)
+**Figure 6:** The finished board after soldering and testing, with the Curiosity Nano, LM7805 regulator and heatsink, fuse, connectors and jumpers in place. More photos and a video of it working are on the [Completed PCB](../08-Completed-PCB/Completed-PCB.md) page.
+
 ## Layout
 
 | Area | Where it is | Notes |

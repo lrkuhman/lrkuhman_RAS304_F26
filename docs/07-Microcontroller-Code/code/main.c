@@ -2,7 +2,7 @@
  * LiDAR subsystem firmware - OpenField (Team 101), Landon Kuhman
  * Board  : LiDAR_Subsystem_LK PCB (schematic rev 1.3)
  * Target : PIC18F57Q43 Curiosity Nano (DM164150), XC8 v3.10, no MCC needed
- * Version: 3 (settings adjustable from the PC visualizer, saved in EEPROM;
+ * Version: 4 (settings adjustable from the PC visualizer, saved in EEPROM;
  *            dimmable LEDs, green LED flickers with LiDAR data)
  *
  * WHAT IT DOES
@@ -12,9 +12,14 @@
  *      obstacle in front of the robot: at least "min hits" points closer than
  *      the detection range, inside a +/- cone around "front".
  *   3. Sends the result to the MASTER board on UART2 (RB0 = TX -> ribbon pin 2,
- *      RB1 = RX <- ribbon pin 1). Default: "1\n" = obstacle, "0\n" = clear,
- *      at 9600 baud, every 100 ms and right away when it changes.
- *      The MASTER can send '?' to get an immediate answer.
+ *      RB1 = RX <- ribbon pin 1). Default message: "F,DDDD,RRRR\n"
+ *      F = 1 obstacle / 0 clear, DDDD = closest point in the detection cone
+ *      in mm (0000-9998, 9999 = nothing in the cone or LiDAR lost),
+ *      RRRR = detection range in mm, e.g. "1,0466,0500\n".
+ *      9600 baud, every 100 ms and right away on a change.
+ *      Commands from the MASTER (single characters):
+ *        'T' = LED test (red 0.5 s, green 0.5 s, both 1 s)
+ *        '+' / '-' = next longer / shorter range preset
  *      If the LiDAR stops sending data the board reports "obstacle"
  *      (or goes silent, if set that way) so the robot does not drive blind.
  *   4. Talks to the PC over the Nano's USB COM port (UART5, 230400 baud):
@@ -80,7 +85,7 @@ typedef struct {
     uint8_t  min_intensity;     // 23  ignore weaker returns (0-255)
     uint8_t  button_mode;       // 24  BTN_MODE_*
     uint8_t  team_baud;         // 25  0=9600 1=19200 2=38400 3=57600 4=115200
-    uint8_t  team_format;       // 26  0 = ASCII '0'/'1' + '\n', 1 = raw byte 0x00/0x01
+    uint8_t  team_format;       // 26  0 = "F,DDDD,RRRR\n" (flag, closest mm, range mm), 1 = raw byte, 2 = "F\n"
     uint8_t  invert;            // 27  0: 1 = obstacle, 1: 1 = clear
     uint8_t  lost_mode;         // 28  LiDAR lost: 0 = report obstacle, 1 = stop sending
     uint8_t  led_level;         // 29  LED brightness, 0 (off) - 32 (full)
@@ -104,7 +109,7 @@ static const config_t CFG_DEFAULT = {
     10,                         // min_intensity
     BTN_MODE_COMBO,             // button_mode
     0,                          // team_baud = 9600
-    0,                          // team_format = ASCII
+    0,                          // team_format = flag + distance
     0,                          // invert
     0,                          // lost_mode = report obstacle
     6,                          // led_level (6/32, about 19 %)
@@ -113,7 +118,7 @@ static const config_t CFG_DEFAULT = {
 
 static const uint16_t TEAM_BRG[5] = { 1666, 832, 416, 277, 138 };  // 64 MHz, BRGS=1
 
-#define FW_VERSION  3
+#define FW_VERSION  4
 static volatile uint8_t LED_DBG;        // red   (RD0), 1 = on - written to the pin by the PWM in the ISR
 static volatile uint8_t LED_STAT;       // green (RD1), 1 = on
 static volatile uint8_t led_pwm_level;  // copy of cfg.led_level for the ISR
@@ -362,7 +367,7 @@ static void cfg_sanitize(config_t *c)
     c->clear_scans      = clamp8(c->clear_scans, 1, 20);
     if (c->button_mode < BTN_MODE_RANGE || c->button_mode > BTN_MODE_COMBO) c->button_mode = BTN_MODE_COMBO;
     if (c->team_baud > 4)   c->team_baud = 0;
-    if (c->team_format > 1) c->team_format = 0;
+    if (c->team_format > 2) c->team_format = 0;
     if (c->invert > 1)      c->invert = 1;
     if (c->lost_mode > 1)   c->lost_mode = 1;
     if (c->led_level > 32)  c->led_level = 32;
@@ -421,7 +426,7 @@ static uint16_t front_min = NO_POINT;
 static uint16_t near_mm = NO_POINT, near_ang;
 static uint8_t  hits_last;
 
-static uint16_t team_rx_count, team_tx_count;
+static uint16_t team_dist_sent = 9999, team_tx_count;
 static uint8_t  last_tx_value = 0xFF;
 static uint16_t uptime_s;
 
@@ -535,7 +540,7 @@ static void send_status(void)
     put16(f, 13, near_ang);
     put16(f, 15, good_pkts);
     put16(f, 17, bad_pkts);
-    put16(f, 19, team_rx_count);
+    put16(f, 19, team_dist_sent);                       // distance in the last message (mm)
     put16(f, 21, team_tx_count);
     f[23] = last_tx_value;
     put16(f, 24, uptime_s);
@@ -555,29 +560,41 @@ static void send_config(void)
 }
 
 /* ---------------- team bus ---------------- */
-static uint8_t report_now;
-
 static void team_report(uint8_t obstacle)
 {
     uint8_t v = (uint8_t)((obstacle ? 1 : 0) ^ cfg.invert);
-    if (cfg.team_format == 0) { team_put((uint8_t)('0' + v)); team_put('\n'); last_tx_value = (uint8_t)('0' + v); }
-    else                      { team_put(v);                                  last_tx_value = v; }
-    team_tx_count++;
-}
-
-static void team_rx_poll(void)
-{
-    if (U2ERRIRbits.RXFOIF) U2ERRIRbits.RXFOIF = 0;
-    while (!U2FIFObits.RXBE) {
-        uint8_t c = U2RXB;
-        team_rx_count++;
-        if (c == '?') report_now = 1;
+    uint16_t d = (lidar_ok && front_min != NO_POINT) ? front_min : 9999u;
+    if (d > 9999u) d = 9999u;
+    if (cfg.team_format == 1) {                         // raw byte
+        team_put(v);
+        last_tx_value = v;
+    } else {
+        team_put((uint8_t)('0' + v));
+        if (cfg.team_format == 0) {                     // ",DDDD,RRRR"
+            uint16_t r = cfg.range_mm > 9999u ? 9999u : cfg.range_mm;
+            team_put(',');
+            team_put((uint8_t)('0' + d / 1000u));
+            team_put((uint8_t)('0' + (d / 100u) % 10u));
+            team_put((uint8_t)('0' + (d / 10u) % 10u));
+            team_put((uint8_t)('0' + d % 10u));
+            team_put(',');
+            team_put((uint8_t)('0' + r / 1000u));
+            team_put((uint8_t)('0' + (r / 100u) % 10u));
+            team_put((uint8_t)('0' + (r / 10u) % 10u));
+            team_put((uint8_t)('0' + r % 10u));
+        }
+        team_put('\n');
+        last_tx_value = (uint8_t)('0' + v);
     }
+    team_dist_sent = d;
+    team_tx_count++;
 }
 
 /* ---------------- LEDs ---------------- */
 static uint8_t  blink_count, blink_on;
 static uint16_t blink_t;
+static uint8_t  led_test;                               // 1 = LED test running (command 'T')
+static uint16_t led_test_t;
 static uint8_t  act_on, act_len, act_gap;
 static uint16_t act_t;
 
@@ -606,6 +623,14 @@ static void led_task(uint16_t t)
     led_pwm_level = cfg.led_level;
     activity_task(t);
     LED_STAT = cfg.led_mode ? lidar_ok : (uint8_t)(lidar_ok && act_on);
+    if (led_test) {                                     // same pattern as the MASTER's LED test
+        uint16_t e = (uint16_t)(t - led_test_t);
+        if (e < 500u)       { LED_DBG = 1; LED_STAT = 0; }     // red
+        else if (e < 1000u) { LED_DBG = 0; LED_STAT = 1; }     // green
+        else if (e < 2000u) { LED_DBG = 1; LED_STAT = 1; }     // both
+        else                { led_test = 0; LED_DBG = 0; LED_STAT = 0; }
+        return;
+    }
     if (blink_count) {
         if ((uint16_t)(t - blink_t) >= 200u) {
             blink_t = t;
@@ -628,6 +653,24 @@ static void next_range(uint16_t t)
     cfg.range_mm = cfg.preset[i];
     clear_count = 0;
     blink((uint8_t)(i + 1), t);
+}
+
+static void range_blink(uint16_t t)                     // blink the preset number (1-4) if the range is one
+{
+    for (uint8_t i = 0; i < 4; i++)
+        if (cfg.preset[i] == cfg.range_mm) { blink((uint8_t)(i + 1), t); return; }
+}
+
+static void range_step(int8_t dir, uint16_t t)          // next longer (+1) / shorter (-1) preset
+{
+    uint16_t best = 0;
+    for (uint8_t i = 0; i < 4; i++) {
+        uint16_t p = cfg.preset[i];
+        if (dir > 0 && p > cfg.range_mm && (best == 0 || p < best)) best = p;
+        if (dir < 0 && p < cfg.range_mm && (best == 0 || p > best)) best = p;
+    }
+    if (best) { cfg.range_mm = best; clear_count = 0; range_blink(t); }
+    else blink(1, t);                                   // already at the end
 }
 
 static void aim_nearest(uint16_t t)
@@ -669,6 +712,20 @@ static void button_task(uint16_t t, uint8_t *changed)
     }
 }
 
+static uint16_t team_rx_count;
+
+static void team_rx_poll(uint16_t t, uint8_t *changed)  // single-character commands from the MASTER
+{
+    if (U2ERRIRbits.RXFOIF) U2ERRIRbits.RXFOIF = 0;
+    while (!U2FIFObits.RXBE) {
+        uint8_t c = U2RXB;
+        team_rx_count++;
+        if (c == 'T')      { led_test = 1; led_test_t = t; }
+        else if (c == '+') { range_step(1, t);  *changed = 1; }
+        else if (c == '-') { range_step(-1, t); *changed = 1; }
+    }
+}
+
 /* ---------------- commands from the PC ----------------
  * C3 3C cmd len payload[len] crc   (crc over cmd, len, payload) */
 static uint8_t  cmd_buf[2 + 32];
@@ -686,8 +743,10 @@ static void handle_command(uint16_t t, uint8_t *changed)
             memcpy(&n, pl, sizeof(config_t));
             cfg_sanitize(&n);
             uint8_t baud_changed = (uint8_t)(n.team_baud != cfg.team_baud);
-            if (n.range_mm != cfg.range_mm) clear_count = 0;
+            uint8_t range_changed = (uint8_t)(n.range_mm != cfg.range_mm);
+            if (range_changed) clear_count = 0;
             cfg = n;
+            if (range_changed) range_blink(t);          // blink the preset number
             if (baud_changed) team_uart_apply();
         }
         break;
@@ -791,7 +850,6 @@ void main(void)
         if (U1ERRIRbits.RXFOIF) { U1ERRIRbits.RXFOIF = 0; p_idx = 0; }
 
         /* 2. team bus */
-        team_rx_poll();
         team_pump();
 
         /* 3. once per millisecond */
@@ -802,6 +860,7 @@ void main(void)
 
         uint8_t changed = 0;
         command_poll(t, &changed);
+        team_rx_poll(t, &changed);
         lidar_ok = (uint8_t)(have_pkt && (uint16_t)(t - last_pkt_ms) < cfg.lidar_timeout_ms);
         button_task(t, &changed);
         if (changed) config_due = 1;
@@ -809,9 +868,9 @@ void main(void)
         uint8_t out = obstacle_out();
         if (silent()) {
             last_tx_value = 0xFF;                       // MASTER's lost-board check takes over
-        } else if (out != last_out || report_now || (uint16_t)(t - last_report) >= cfg.report_ms) {
+        } else if (out != last_out || (uint16_t)(t - last_report) >= cfg.report_ms) {
             team_report(out);
-            last_out = out; last_report = t; report_now = 0;
+            last_out = out; last_report = t;
         }
 
         if ((uint16_t)(t - last_status) >= 100u) {

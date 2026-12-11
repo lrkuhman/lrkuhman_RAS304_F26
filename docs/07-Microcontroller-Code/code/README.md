@@ -11,7 +11,7 @@ Firmware for the LiDAR subsystem PCB: a PIC18F57Q43 Curiosity Nano reading a Wav
 | `LiDAR_Visualizer.html` | **LiDAR Console.** It shows the point cloud and lets you change and test every setting. |
 | `Open_Visualizer.bat` | Opens the console in Microsoft Edge. |
 | `lidar_view.py` | Simple Python point-cloud viewer, kept as a backup. |
-| `master_side/lidar_link.c/.h` | Drop-in code for the MASTER board. |
+| `master_side/owen/` | Owen's MASTER project with the LiDAR receiver and LCD display added (see its README.txt). |
 
 ## Program the Nano
 
@@ -47,11 +47,11 @@ Keyboard shortcuts:
 | --- | --- |
 | Pins | RB0 TX to ribbon pin 2 (JP5); RB1 RX from ribbon pin 1 (JP4); GND on pin 8 |
 | Format | 9600 baud, 8N1, 3.3 V |
-| Board sends | `1\n` means obstacle, `0\n` means clear. It sends every 100 ms and also immediately when the value changes. |
-| Board accepts | `?`, which makes it answer right away |
-| LiDAR lost | The board sends `1` (fail-safe). It can be set to stop sending instead. |
+| Board sends | `F,DDDD,RRRR\n`: F is `1` for obstacle or `0` for clear, DDDD is the closest point in the detection cone in mm (4 digits, `9999` = nothing there), RRRR is the detection range in mm. For example `1,0466,0500\n`. Sent every 100 ms and immediately when the flag changes. |
+| Board accepts | `T` = LED test (red 0.5 s, green 0.5 s, both 1 s); `+` / `-` = next longer / shorter range preset |
+| LiDAR lost | The board sends `1,9999,RRRR` (fail-safe). It can be set to stop sending instead. |
 
-The MASTER board should treat **no message for 1 s** as "LiDAR board lost". `lidar_link.c` does this.
+The MASTER board should treat **no message for 1 s** as "LiDAR board lost". `master_side/owen/RAS304_PCB.X/lidar_rx.c` does this.
 
 ## PC protocol (USB COM port, 230400 baud)
 
@@ -105,6 +105,6 @@ The ACTION codes are:
 ## Jumpers
 
 * **JP1, JP2 and JP3** must be on.
-* **JP4 and JP5** should only be on when the ribbon to the MASTER board is connected.
+* **JP4 and JP5** should be on when the link to the MASTER board is connected.
 
 When USB is plugged in, you can take JP1 off so the PC powers the Nano. The LiDAR always needs the barrel-jack supply.
