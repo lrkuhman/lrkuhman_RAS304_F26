@@ -4,7 +4,7 @@ title: Hardware V2.0
 
 ## Overview
 
-The first version of my LiDAR board works: it powers the D500, reads every scan with no CRC errors, and talks to the MASTER board in both directions (see [Completed PCB](../08-Completed-PCB/Completed-PCB.md)). Building, testing and integrating it showed several things I would change in a Version 2.0 of the hardware. They are listed below from most to least important, with the parts of the schematic each one affects.
+The first version of my LiDAR board works: it powers the D500, reads every scan with no CRC errors, and talks to the MASTER board in both directions (see [Completed PCB](../08-Completed-PCB/Completed-PCB.md)). Building, testing and integrating it showed three things I would change in a Version 2.0 of the hardware. They are listed below from most to least important, with the parts of the schematic each one affects.
 
 ![LiDAR subsystem schematic (version 1)](../04-Schematic/LiDAR_Subsystem_LK_Schematic.png)
 **Figure 1:** Version 1 schematic. The changes below refer to its reference designators. Click the image to enlarge it.
@@ -30,18 +30,6 @@ The first version of my LiDAR board works: it powers the D500, reads every scan 
 
 **V2.0 change:** Use higher resistor values: about 4.7–10 kΩ for R1 and about 1.5–2.2 kΩ for R5 and R6. Modern LEDs are clearly visible at well under 1 mA, so this also saves a few milliamps on the +5 V rail, and the firmware no longer needs the PWM interrupt. In V1, the regulator heatsink sits over R1, R5 and R6, so changing them means removing the heatsink. V2 would keep the LED resistors out from under the heatsink so they can be swapped easily.
 
-## 4. Power path to the Nano (D2, JP1)
-
-**Problem:** The +5 V rail feeds the Nano's VBUS through the Schottky diode D2 and jumper JP1. D2 drops about 0.3–0.4 V, so VBUS sits around 4.6 V instead of 5 V, close to the Nano's 4.4 V minimum. During integration, the board would only start processing LiDAR data when the USB cable was also plugged in, which points at this path.
-
-**V2.0 change:** Replace D2 with a low-drop ideal-diode IC or a P-channel MOSFET, which still blocks back-feeding but drops only tens of millivolts. Add a test point on VBUS (after D2) so the Nano's actual supply voltage can be checked with a meter.
-
-## 5. Team link and jumpers (R4, JP4, JP5)
-
-**Problem:** The MASTER board's transmit line ended up open-drain, so the link only works with my 10 kΩ pull-up R4 connected, which means JP4 must be on. Nothing on the board says which jumpers have to be installed, so the link can fail just because a jumper was left off.
-
-**V2.0 change:** Print the normal jumper settings on the silkscreen (for example "JP1–JP5: ON for normal use"), and add a second 10 kΩ pull-up on the TX side, so the link works with either push-pull or open-drain outputs on the other board.
-
 ## Summary
 
 | # | Change | Parts | Benefit |
@@ -49,5 +37,3 @@ The first version of my LiDAR board works: it powers the D500, reads every scan 
 | 1 | Switching regulator (or better thermal design for the LM7805) | U2, heatsink, copper pour | About 3 W less heat, longer battery life |
 | 2 | Verified Curiosity Nano footprint | U1 | The Nano seats correctly the first time |
 | 3 | Higher-value LED resistors, moved out from under the heatsink | R1, R5, R6 | Normal brightness without software PWM |
-| 4 | Low-drop reverse-blocking on VBUS, plus a test point | D2, JP1 | Nano gets a full 5 V and runs without USB |
-| 5 | Jumper labels and a TX pull-up | R4, JP4, JP5 | The team link works without guessing jumper settings |
