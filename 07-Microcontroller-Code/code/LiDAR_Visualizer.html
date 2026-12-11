@@ -311,7 +311,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:20px;border-radius:1px;bac
         <div class="ctl"><div class="ctl-h"><label>Baud rate</label><span class="hint">must match the MASTER</span></div>
           <div class="seg mono-seg" data-key="team_baud"><button data-v="0">9600</button><button data-v="1">19200</button><button data-v="2">38400</button><button data-v="3">57600</button><button data-v="4">115200</button></div></div>
         <div class="ctl"><div class="ctl-h"><label>Message format</label></div>
-          <div class="seg" data-key="team_format"><button data-v="0">ASCII + newline</button><button data-v="1">Raw byte</button></div></div>
+          <div class="seg" data-key="team_format"><button data-v="0">Flag + distance</button><button data-v="2">Flag only</button><button data-v="1">Raw byte</button></div></div>
         <div class="ctl"><div class="ctl-h"><label>Meaning of 1</label></div>
           <div class="seg" data-key="invert"><button data-v="0">1 = obstacle</button><button data-v="1">1 = path clear</button></div></div>
         <div class="ctl" data-key="report_ms" data-min="20" data-max="1000" data-step="10">
@@ -394,7 +394,7 @@ input[type=range]::-moz-range-thumb{width:11px;height:20px;border-radius:1px;bac
         <div class="c"><div class="lbl">Nearest anywhere</div><div class="v" id="tNear">--</div></div>
         <div class="c"><div class="lbl">LiDAR</div><div class="v" id="tLidar">--</div></div>
         <div class="c"><div class="lbl">Sent to master</div><div class="v" id="tTx">--</div></div>
-        <div class="c"><div class="lbl">From master</div><div class="v" id="tRx">--</div></div>
+        <div class="c"><div class="lbl">Distance sent</div><div class="v" id="tRx">--</div></div>
       </div>
     </div>
 
@@ -462,7 +462,7 @@ function sanitize(c) {
   s.cone_half_deg = clamp(s.cone_half_deg, 1, 180); s.min_hits = clamp(s.min_hits, 1, 50);
   s.clear_scans = clamp(s.clear_scans, 1, 20); s.min_intensity = clamp(s.min_intensity, 0, 255);
   if (s.button_mode < 1 || s.button_mode > 5) s.button_mode = 5;
-  s.team_baud = clamp(s.team_baud, 0, 4); s.team_format = clamp(s.team_format, 0, 1);
+  s.team_baud = clamp(s.team_baud, 0, 4); s.team_format = clamp(s.team_format, 0, 2);
   s.invert = clamp(s.invert, 0, 1); s.lost_mode = clamp(s.lost_mode, 0, 1);
   s.led_level = clamp(s.led_level ?? 6, 0, 32); s.led_mode = clamp(s.led_mode ?? 0, 0, 1);
   return s;
@@ -478,7 +478,7 @@ function decodeStatus(u, o) {
   return { sent: f & 1, lidarObst: !!(f & 2), ok: !!(f & 4), force: !!(f & 8), stop: !!(f & 16), btn: !!(f & 32),
     dirty: !!(f & 64), silent: !!(f & 128), range: g(3), cone: u[o+5], front: g(6) === 0xFFFF ? null : g(6),
     offset: g(8) / 100, hits: u[o+10], near: g(11) === 0xFFFF ? null : g(11), nearAng: g(13) / 100,
-    good: g(15), bad: g(17), teamRx: g(19), teamTx: g(21), lastTx: u[o+23], uptime: g(24), dps: g(26), drops: u[o+28] };
+    good: g(15), bad: g(17), distSent: g(19), teamTx: g(21), lastTx: u[o+23], uptime: g(24), dps: g(26), drops: u[o+28] };
 }
 
 /* =====================================================================
@@ -666,12 +666,12 @@ const Demo = (() => {
     if (o !== lastOut || now - lastReport >= cfg.report_ms) {
       const reps = o !== lastOut ? 1 : Math.max(1, Math.floor((now - lastReport) / cfg.report_ms));
       teamTx += reps; lastReport = now; lastOut = o;
-      const v = o ^ cfg.invert; lastTxVal = cfg.team_format ? v : 0x30 + v;
+      const v = o ^ cfg.invert; lastTxVal = cfg.team_format === 1 ? v : 0x30 + v;
     }
     return { sent: o, lidarObst: !!obst, ok: true, force: !!(force || btnHoldForce), stop: !!stop, btn: !!btnDown,
       dirty: JSON.stringify(cfg) !== JSON.stringify(saved), silent: false, range: cfg.range_mm, cone: cfg.cone_half_deg,
       front, offset: cfg.front_offset / 100, hits, near, nearAng, good: Math.round(good) & 0xFFFF, bad: 0,
-      teamRx: 0, teamTx: teamTx & 0xFFFF, lastTx: lastTxVal, uptime: Math.floor((now - t0) / 1000), dps: 3600, drops: 0 };
+      distSent: front === null ? 9999 : Math.min(9999, front), teamTx: teamTx & 0xFFFF, lastTx: lastTxVal, uptime: Math.floor((now - t0) / 1000), dps: 3600, drops: 0 };
   }
   function onScan(sc) {
     let sh = 0, sho = 0, fmin = null, nmin = null, na = 0;
@@ -802,16 +802,24 @@ function refreshControls(skipKey) {
   });
   renderWire();
 }
+function wireText(c, v, d) {            // the exact message for flag v and distance d (mm)
+  if (c.team_format === 1) return `0x0${v}`;
+  if (c.team_format === 2) return `"${v}\n"`;
+  const f4 = n => String(Math.min(9999, n)).padStart(4, '0');
+  return `"${v},${f4(d)},${f4(c.range_mm)}\n"`;
+}
 function renderWire() {
   const c = S.local, baud = BAUDS[c.team_baud];
   const one = c.invert ? 'path clear' : 'obstacle', zero = c.invert ? 'obstacle' : 'path clear';
-  const enc = v => c.team_format ? `<b>0x0${v}</b>` : `<b>'${v}' '\\n'</b> <span style="color:var(--faint)">(31/30 0A)</span>`.replace('31/30', v ? '31' : '30');
+  const enc = (v, d) => `<b>${wireText(c, v, d).replace(/\n/g, '\\n')}</b>`;
+  const dist = c.team_format === 0;
   $('wire').innerHTML =
     `${baud} baud, 8N1, 3.3 V &middot; every ${c.report_ms} ms + on change<br>` +
-    `${one.padEnd(10, ' ').replace(/ /g, '&nbsp;')} &rarr; ${enc(1)}<br>` +
-    `${zero.padEnd(10, ' ').replace(/ /g, '&nbsp;')} &rarr; ${enc(0)}<br>` +
-    `LiDAR lost &rarr; ${c.lost_mode ? '<b>nothing</b> (MASTER flags lost board)' : (c.invert ? enc(0) : enc(1)) + ' (fail-safe)'}<br>` +
-    `MASTER may send <b>'?'</b> for an instant answer`;
+    `${one.padEnd(10, ' ').replace(/ /g, '&nbsp;')} &rarr; ${enc(1, 466)}${dist ? ' (466 mm ahead)' : ''}<br>` +
+    `${zero.padEnd(10, ' ').replace(/ /g, '&nbsp;')} &rarr; ${enc(0, 1250)}${dist ? ' (1250 mm ahead)' : ''}<br>` +
+    `LiDAR lost &rarr; ${c.lost_mode ? '<b>nothing</b> (MASTER flags lost board)' : enc(c.invert ? 0 : 1, 9999) + ' (fail-safe)'}` +
+    (dist ? `<br>fields: flag, closest point in the cone (mm, 9999 = none), detection range (mm)` : '') +
+    `<br>MASTER may send <b>T</b> (LED test), <b>+</b> / <b>&minus;</b> (longer / shorter range preset)`;
 }
 function renderSync() {
   const el = $('sync'), tx = $('syncText');
@@ -838,7 +846,6 @@ function onStatus(s) {
     }
     if (p.btn !== s.btn) log('sw1', s.btn ? 'SW1 pressed' : 'SW1 released');
     if (p.stop !== s.stop) log('sw1', s.stop ? 'STOP latched' : 'STOP released');
-    if (p.teamRx !== s.teamRx) log('team', `MASTER sent ${(s.teamRx - p.teamRx + 65536) & 0xFFFF} byte(s)`);
     if (p.dirty && !s.dirty && S.lastSaveAt && performance.now() - S.lastSaveAt < 3000) log('cfg', 'saved to board EEPROM');
   }
   renderStatus();
@@ -858,7 +865,7 @@ function renderStatus() {
   }
   const wireVal = s.silent ? null : ((s.sent ^ c.invert) & 1);
   $('outDigit').textContent = wireVal === null ? '\u2013' : wireVal;
-  $('outBytes').textContent = s.silent ? 'SILENT' : (c.team_format ? `0x0${wireVal}` : `"${wireVal}\\n"`);
+  $('outBytes').textContent = s.silent ? 'SILENT' : wireText(c, wireVal, s.distSent).replace(/\n/g, '\\n');
   $('outWord').textContent = !s.ok ? (s.silent ? 'LIDAR LOST' : 'LIDAR LOST') : s.sent ? 'OBSTACLE' : 'CLEAR';
   let why;
   if (!s.ok) why = s.silent ? 'no LiDAR data - not reporting' : 'no LiDAR data - fail-safe';
@@ -877,7 +884,7 @@ function renderStatus() {
   $('tNear').innerHTML = s.near !== null ? `${s.near}<small> mm @ ${rel(s.nearAng, c.front_offset / 100).toFixed(0)}\u00b0</small>` : '<small>none</small>';
   $('tLidar').innerHTML = s.ok ? `<span style="color:var(--green)">OK</span><small> ${(s.dps / 360).toFixed(1)} Hz</small>` : '<span style="color:var(--red)">LOST</span>';
   $('tTx').innerHTML = `${s.teamTx}<small> msgs</small>`;
-  $('tRx').innerHTML = `${s.teamRx}<small> bytes</small>`;
+  $('tRx').innerHTML = s.distSent >= 9999 ? '9999<small> none</small>' : `${s.distSent}<small> mm</small>`;
   $('sw1tag').textContent = s.btn ? 'PRESSED' : s.stop ? 'STOP LATCHED' : 'IDLE';
   $('sw1tag').style.color = s.btn || s.stop ? 'var(--amber)' : '';
   $('btnStop').classList.toggle('on', s.stop);

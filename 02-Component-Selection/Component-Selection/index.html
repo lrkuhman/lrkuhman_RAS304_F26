@@ -504,6 +504,50 @@
   
 
       
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../09-Hardware-V2/Hardware-V2/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  09 Hardware V2
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../10-Resources/Resources/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  10 Resources
+
+        </a>
+      </li>
+    
+  
+
+      
     </ul>
   </div>
 </nav>
@@ -1100,6 +1144,8 @@
       
         
       
+        
+      
     
     
     
@@ -1181,6 +1227,116 @@
     
   
     08 Completed PCB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../09-Hardware-V2/Hardware-V2/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    09 Hardware V2
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../10-Resources/Resources/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10 Resources
   
 
     
@@ -1612,16 +1768,16 @@
 <tr>
 <td>Debug LED</td>
 <td>RD0</td>
-<td>GPIO</td>
+<td>GPIO (software PWM)</td>
 <td>Output</td>
-<td>Red LED D3 (heartbeat)</td>
+<td>Red LED D3 (on while reporting an obstacle)</td>
 </tr>
 <tr>
 <td>Status LED</td>
 <td>RD1</td>
-<td>GPIO</td>
+<td>GPIO (software PWM)</td>
 <td>Output</td>
-<td>Green LED D4 ("LiDAR OK")</td>
+<td>Green LED D4 (flickers on LiDAR data)</td>
 </tr>
 <tr>
 <td>Pushbutton</td>
@@ -1661,7 +1817,7 @@
 </tbody>
 </table>
 <h2 id="microcontroller-configuration-mcc">Microcontroller Configuration (MCC)</h2>
-<p>Peripheral settings, matching the tested firmware (<a href="../../04-Schematic/test-code/main.c">main.c</a>).</p>
+<p>Peripheral settings for the final firmware (v4, <a href="../../07-Microcontroller-Code/code/main.c">main.c</a>). The code sets the registers directly instead of using MCC-generated files, so this table lists every module and pin the final code uses.</p>
 <table>
 <thead>
 <tr>
@@ -1687,9 +1843,14 @@
 <td>Low-voltage programming on (Curiosity Nano)</td>
 </tr>
 <tr>
+<td></td>
+<td>Interrupts</td>
+<td>Single interrupt routine (vector table off, MVECEN = OFF)</td>
+</tr>
+<tr>
 <td><strong>UART1 (LiDAR)</strong></td>
 <td>Mode</td>
-<td>Asynchronous 8-bit, receive only, 8N1</td>
+<td>Asynchronous 8-bit, receive only, 8N1, receive interrupt into a ring buffer</td>
 </tr>
 <tr>
 <td></td>
@@ -1702,14 +1863,14 @@
 <td>RX ← RC7 (U1RXPPS)</td>
 </tr>
 <tr>
-<td><strong>UART2 (team bus)</strong></td>
+<td><strong>UART2 (team link to the MASTER)</strong></td>
 <td>Mode</td>
 <td>Asynchronous 8-bit, transmit and receive, 8N1</td>
 </tr>
 <tr>
 <td></td>
 <td>Baud rate</td>
-<td>115200 (U2BRG = 138, BRGS = 1 → 115,108 baud, −0.08% error)</td>
+<td>9600 default (U2BRG = 1666, BRGS = 1 → 9598 baud, −0.02% error). 19200, 38400, 57600 or 115200 can be picked in the console.</td>
 </tr>
 <tr>
 <td></td>
@@ -1717,9 +1878,9 @@
 <td>TX → RB0 (RB0PPS), RX ← RB1 (U2RXPPS)</td>
 </tr>
 <tr>
-<td><strong>UART5 (debug, development only)</strong></td>
+<td><strong>UART5 (PC link, development and tuning)</strong></td>
 <td>Mode</td>
-<td>Asynchronous 8-bit, transmit and receive, through the on-board debugger's USB serial port</td>
+<td>Asynchronous 8-bit, transmit and receive, 230400 baud, through the on-board debugger's USB serial port</td>
 </tr>
 <tr>
 <td></td>
@@ -1727,9 +1888,24 @@
 <td>TX → RF0, RX ← RF1</td>
 </tr>
 <tr>
+<td><strong>Timer0</strong></td>
+<td>Use</td>
+<td>1 ms system tick (timeouts, report period, button timing)</td>
+</tr>
+<tr>
+<td><strong>Timer2</strong></td>
+<td>Use</td>
+<td>16 kHz interrupt for the 32-step software PWM that dims both LEDs (500 Hz PWM, default brightness 6 of 32)</td>
+</tr>
+<tr>
+<td><strong>NVM (data EEPROM)</strong></td>
+<td>Use</td>
+<td>Stores the 31-byte settings block with a CRC at 0x380000, so settings survive power-off</td>
+</tr>
+<tr>
 <td><strong>GPIO</strong></td>
 <td>Outputs</td>
-<td>RD0 (debug LED), RD1 (status LED)</td>
+<td>RD0 (red debug LED), RD1 (green LiDAR LED)</td>
 </tr>
 <tr>
 <td></td>

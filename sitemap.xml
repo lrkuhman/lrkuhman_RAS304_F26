@@ -2,38 +2,50 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/01-Block-Diagram/Block-Diagram/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/02-Component-Selection/Component-Selection/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/03-BOM/BOM/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/04-Schematic/Schematics/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/05-Power-Budget/Power-Budget/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/06-PCB/PCB/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/07-Microcontroller-Code/Microcontroller-Code/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/07-Microcontroller-Code/code/</loc>
+         <lastmod>2026-12-11</lastmod>
     </url>
     <url>
          <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/08-Completed-PCB/Completed-PCB/</loc>
-         <lastmod>2026-12-08</lastmod>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/09-Hardware-V2/Hardware-V2/</loc>
+         <lastmod>2026-12-11</lastmod>
+    </url>
+    <url>
+         <loc>https://lrkuhman.github.io/lrkuhman_RAS304_F26/10-Resources/Resources/</loc>
+         <lastmod>2026-12-11</lastmod>
     </url>
 </urlset>

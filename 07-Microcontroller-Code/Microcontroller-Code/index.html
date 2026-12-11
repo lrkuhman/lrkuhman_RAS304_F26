@@ -15,7 +15,7 @@
         <link rel="prev" href="../../06-PCB/PCB/">
       
       
-        <link rel="next" href="../../08-Completed-PCB/Completed-PCB/">
+        <link rel="next" href="../code/">
       
       
         
@@ -504,6 +504,50 @@
   
 
       
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../09-Hardware-V2/Hardware-V2/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  09 Hardware V2
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../10-Resources/Resources/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  10 Resources
+
+        </a>
+      </li>
+    
+  
+
+      
     </ul>
   </div>
 </nav>
@@ -924,6 +968,8 @@
       
         
       
+        
+      
     
     
     
@@ -1098,6 +1144,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Team Link to the MASTER Board">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#team-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Team Integration
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -1136,6 +1199,64 @@
     </ul>
   
 </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../code/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Code
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
       
     </li>
   
@@ -1186,6 +1307,116 @@
     
   
     08 Completed PCB
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../09-Hardware-V2/Hardware-V2/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    09 Hardware V2
+  
+
+    
+  </span>
+  
+  
+
+      
+        <span class="md-nav__icon md-icon"></span>
+      
+    </a>
+  
+
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+      
+      
+    
+    
+      
+        
+        
+      
+    
+    <li class="md-nav__item md-nav__item--pruned md-nav__item--nested">
+      
+        
+  
+  
+  
+    <a href="../../10-Resources/Resources/" class="md-nav__link">
+      
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    10 Resources
   
 
     
@@ -1291,6 +1522,23 @@
       
     </span>
   </a>
+  
+    <nav class="md-nav" aria-label="Team Link to the MASTER Board">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#team-integration" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Team Integration
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
   
 </li>
       
@@ -1403,12 +1651,12 @@
   <h1>Microcontroller Code</h1>
 
 <h2 id="overview">Overview</h2>
-<p>This is the code I used to verify my <strong>LiDAR subsystem</strong> hardware. It runs on the PIC18F57Q43 Curiosity Nano that plugs into my <a href="../../06-PCB/PCB/">PCB</a>, and it's written in C for the XC8 v3.10 compiler with no MCC-generated code.</p>
+<p>This is the final code for my <strong>LiDAR subsystem</strong> (firmware v4), which I also used to verify the hardware. It runs on the PIC18F57Q43 Curiosity Nano that plugs into my <a href="../../06-PCB/PCB/">PCB</a>, and it's written in C for the XC8 v3.10 compiler with no MCC-generated code.</p>
 <p>The firmware does four things:</p>
 <ol>
 <li>Reads the Waveshare D500 LiDAR on <strong>UART1</strong> (RC7, 230400 baud) and checks the CRC-8 of every 47-byte packet.</li>
 <li>Once per scan (about 10 times a second), decides whether there is an obstacle in front of the robot. An obstacle means at least <em>min hits</em> points closer than the detection range, inside a ±cone around the robot's front.</li>
-<li>Sends the result to the team's MASTER board on <strong>UART2</strong> over the 8-pin ribbon (RB0 = TX on pin 2, RB1 = RX on pin 1, GND on pin 8). It sends <code>1\n</code> for obstacle and <code>0\n</code> for clear, every 100 ms and immediately when the value changes.</li>
+<li>Talks to the team's MASTER board on <strong>UART2</strong> over the 8-pin ribbon (RB0 = TX on pin 2, RB1 = RX on pin 1, GND on pin 8). It sends <code>F,DDDD,RRRR\n</code> (obstacle flag, closest distance in mm, detection range in mm) every 100 ms and immediately when the flag changes, and it accepts commands from the MASTER: <code>T</code> runs an LED test, and <code>+</code> / <code>-</code> change the detection range.</li>
 <li>Streams the raw scan and a status frame to the PC over the Nano's USB COM port, and accepts commands that change and save every setting.</li>
 </ol>
 <p>The board works as a standalone obstacle sensor: it doesn't need the PC to run. The PC console is for viewing the point cloud, tuning settings and testing.</p>
@@ -1427,7 +1675,7 @@
 </tr>
 <tr>
 <td><a href="../code/main.c">main.c</a></td>
-<td>Firmware source (firmware v3)</td>
+<td>Firmware source (firmware v4)</td>
 </tr>
 <tr>
 <td><a href="../code/LiDAR_Board_LK.hex">LiDAR_Board_LK.hex</a></td>
@@ -1442,11 +1690,23 @@
 <td>Simple Python point-cloud viewer (pyserial, matplotlib, numpy)</td>
 </tr>
 <tr>
-<td><a href="../code/master_side/lidar_link.c">lidar_link.c</a> / <a href="../code/master_side/lidar_link.h">lidar_link.h</a></td>
-<td>Drop-in code for the MASTER board that reads my board's messages and detects a lost link</td>
+<td><a href="../code/master_side/owen/lidar_rx.c">lidar_rx.c</a> / <a href="../code/master_side/owen/lidar_rx.h">lidar_rx.h</a></td>
+<td>Receiver I wrote for Owen's MASTER board: reads my board's messages, detects a lost link and sends the <code>T</code>, <code>+</code> and <code>-</code> commands</td>
 </tr>
 <tr>
-<td><a href="../code/README.txt">README.txt</a></td>
+<td><a href="../code/master_side/owen/main.c">main.c (MASTER)</a></td>
+<td>Owen's MASTER code with the LiDAR display, range control, LED test and motor test added</td>
+</tr>
+<tr>
+<td><a href="../code/master_side/owen/motor_link.c">motor_link.c</a> / <a href="../code/master_side/owen/motor_link.h">motor_link.h</a></td>
+<td>MASTER side of the drive signal to Mimi's motor board (RD3)</td>
+</tr>
+<tr>
+<td><a href="../code/master_side/mimi/main.c">main.c (motor board)</a> / <a href="../code/master_side/mimi/motor_test.c">motor_test.c</a></td>
+<td>Mimi's motor board firmware that follows the MASTER's drive signal, and a stand-alone motor loop test</td>
+</tr>
+<tr>
+<td><a href="../code/">README.md</a></td>
 <td>Full protocol, LED, button and jumper reference</td>
 </tr>
 </tbody>
@@ -1537,23 +1797,28 @@
 </tr>
 <tr>
 <td>Board sends</td>
-<td><code>1\n</code> = obstacle, <code>0\n</code> = clear, every 100 ms and immediately when the value changes</td>
+<td><code>F,DDDD,RRRR\n</code>. F is <code>1</code> for obstacle or <code>0</code> for clear, DDDD is the closest point in the detection cone in mm (<code>9999</code> = nothing there), RRRR is the detection range in mm. Example: <code>1,0466,0500</code>. Sent every 100 ms and immediately when the flag changes.</td>
 </tr>
 <tr>
 <td>Board accepts</td>
-<td><code>?</code>, which makes it answer right away</td>
+<td><code>T</code> = LED test (red 0.5 s, green 0.5 s, both 1 s), <code>+</code> / <code>-</code> = next longer / shorter range preset</td>
 </tr>
 <tr>
 <td>LiDAR lost</td>
-<td>Sends <code>1</code> (fail-safe)</td>
+<td>Sends <code>1,9999,RRRR</code> (fail-safe obstacle)</td>
 </tr>
 <tr>
 <td>MASTER side</td>
-<td>Treats no message for 1 s as "LiDAR board lost" (<code>lidar_link.c</code>)</td>
+<td>Treats no message for 1 s as "LiDAR board lost" (PR-14), in <code>lidar_rx.c</code></td>
 </tr>
 </tbody>
 </table>
-<p>The baud rate, ASCII vs. raw-byte format, meaning of <code>1</code>, report period and lost-LiDAR behavior can all be changed from the console without reprogramming, so the board can match the MASTER's code.</p>
+<p>The baud rate, message format, meaning of <code>1</code>, report period and lost-LiDAR behavior can all be changed from the console without reprogramming.</p>
+<h3 id="team-integration">Team Integration</h3>
+<ul>
+<li><strong>Owen's MASTER board:</strong> I added <code>lidar_rx.c</code> and a display task to Owen's code. His LCD shows the link state in the main menu corner, "LIDAR:CLEAR 1250mm" or "LIDAR:OBSTACLE 466mm" on the printing screen, and the message count, message age and detection range on the System Status screen. UP and DOWN on that screen change my board's range, and his LED test also runs the same pattern on my board's LEDs. His receiver listens on RD1/RD2 with TTL input levels, and his transmit pin is open-drain, using my board's R4 pull-up (JP4 on).</li>
+<li><strong>Mimi's motor board:</strong> while printing and the LiDAR reports clear, Owen's RD3 toggles every 5 ms. Mimi's board drives both motors forward only while that toggling keeps arriving, so an obstacle, a lost LiDAR board, BACK or an unplugged cable stops the motors. Owen's Start Printing screen also has a 5-second motor test (UP) that ignores the LiDAR.</li>
+</ul>
 <h2 id="leds-and-button">LEDs and Button</h2>
 <table>
 <thead>
@@ -1651,8 +1916,12 @@
 <td>Passed. Read, change, save to EEPROM, revert and defaults all checked; saved settings are still there after the board restarts.</td>
 </tr>
 <tr>
-<td>Team UART output</td>
-<td>The board sends a message every 100 ms on UART2 (the console counts them). The ribbon connection to the MASTER board is checked during the team integration.</td>
+<td>Team link to the MASTER</td>
+<td>Passed. Owen's LCD shows the obstacle flag, closest distance and range from my board, and switches to "LIDAR:OBSTACLE" when something is placed in front of the LiDAR.</td>
+</tr>
+<tr>
+<td>Commands from the MASTER</td>
+<td>Passed. Owen's LED test runs the red/green/both pattern on my board's LEDs, and UP/DOWN on his System Status screen change my detection range.</td>
 </tr>
 </tbody>
 </table>
@@ -1711,13 +1980,13 @@
         
         
           
-          <a href="../../08-Completed-PCB/Completed-PCB/" class="md-footer__link md-footer__link--next" aria-label="Next: Completed PCB">
+          <a href="../code/" class="md-footer__link md-footer__link--next" aria-label="Next: LiDAR Board Firmware and Console (OpenField, Team 101)">
             <div class="md-footer__title">
               <span class="md-footer__direction">
                 Next
               </span>
               <div class="md-ellipsis">
-                Completed PCB
+                LiDAR Board Firmware and Console (OpenField, Team 101)
               </div>
             </div>
             <div class="md-footer__button md-icon">
