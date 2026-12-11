@@ -72,3 +72,40 @@ OWEN'S PROJECT WITH THE LIDAR ADDED:  RAS304_PCB.X
   In motor code use:
       if (LIDAR_Obstacle()) { stop }        // 1 = obstacle OR board lost
       uint16_t mm = LIDAR_DistanceMM();     // closest point ahead, 9999 = none
+
+SPRAY BOARD (Tony / Thanh H.) LINK
+  Wiring (Owen's "Landon_UART1" header, RC4/RC5, free since the LiDAR uses RD1/RD2):
+    MASTER RF3 (UART1 TX)  ->  Spray J2 pin 7 (Spray RX, RC3)   TESTED WORKING
+      (Owen's PCB routes the Landon_UART1 header pin to RF3, not RC5 as the
+       schematic shows. The same TX also goes out on RC5 and on RF0 = USB COM port.)
+    MASTER RC4 (UART1 RX)  <-  Spray J2 pin 5 (Spray TX, RC2)   status replies (optional)
+    MASTER GND             --  Spray J2 pin 8 (GND)
+  RC5 is open-drain (the spray board's pull-up makes the high), so the MASTER can
+  run at 5 V while the spray board runs at 3.3 V.
+  UART 9600 8N1. MASTER -> Spray: '1' = spray on (repeated every 200 ms while
+  spraying), '0' = off (sent 3 times), '?' = status (once a second).
+  The spray board stops by itself if no '1' arrives for 1 s (fail-safe, PR-12).
+  Spray -> MASTER: the spray board's text status lines, shown as BOARD SAYS: ON/OFF.
+  The MASTER sprays only while PRINTING and the LiDAR reports CLEAR
+  (SPRAY_WHILE_DRIVING in main.c, set it to 0 to turn this off). LED4 = spraying.
+  SPRAY TEST: on the Start Printing screen (before SELECT), press DOWN to spray
+  for 5 s, ignoring the LiDAR. BACK stops it early.
+  Spray board firmware: ../tony/Spray_Board_TH (Tony's code with UART_RX_FROM_MASTER = 1
+  and the 1 s keep-alive timeout added). Files here: spray_link.c / spray_link.h.
+
+CLIFF BOARD (Jae / Jaedyn H.) SIGNAL
+  Wiring (straight to the pins of Owen's Curiosity Nano; his PCB headers do not
+  match his schematic, so do not trust the "Jae_UART1" header):
+    Cliff RD2 (J2 pin 1 on Jae's schematic)  ->  MASTER RF0
+    Cliff J2 pin 8 (GND)                     --  MASTER GND
+  One wire, one direction. Both Curiosity Nanos at 5 V logic. No UART.
+  Signal: RD2 HIGH = cliff on the left or right side (STOP), RD2 LOW = clear.
+  The MASTER's RF0 has its weak pull-up on, so an unplugged, unpowered or still
+  starting Cliff board reads HIGH = stop (fail-safe), and the level must hold for
+  5 ms. While a cliff is signalled the MASTER stops the motors and the spray.
+  Start Printing screen: right of row 2 shows  C--  clear   CLF  cliff / no signal,
+  and row 1 reads "PAUSED - CLIFF" while the robot is stopped for it.
+  Bench tests without the Cliff board: set CLIFF_ENABLED to 0 in cliff_link.h
+  (the UP motor test and DOWN spray test ignore the cliff signal anyway).
+  Cliff board firmware: ../jae/Cliff_Board_JH (Jae's new calibration + the RD2 output).
+  Files here: cliff_link.c / cliff_link.h.
