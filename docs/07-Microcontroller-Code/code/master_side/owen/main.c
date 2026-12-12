@@ -327,6 +327,10 @@ void LIDAR_Display_Task(void)
     }
     else if (menu == 3)                 // system status screen
     {
+        // CLIFF test: live signal from Jae's board, top-right. Bring a surface to / away
+        // from her sensor and watch it change.   C:clear = floor seen, C:CLIFF = cliff / no signal
+        LIDAR_Print_Row(13, 0, CLIFF_Stop() ? "C:CLIFF" : "C:clear");
+
         // row 1: LED test hint + the LiDAR board's detection range (UP/DOWN change it)
         char rng[21] = "SEL:TEST  RNG:----mm";
         uint16_t range = LIDAR_RangeMM();
@@ -615,7 +619,7 @@ void Status_Menu(void)
 {
     LCD_Clear();
 
-    LCD_SetCursor(3, 0);
+    LCD_SetCursor(0, 0);
     LCD_Print("SYSTEM STATUS");
 
     // LIDAR: row 1 = "SEL:TEST  RNG:0500mm" (filled in by LIDAR_Display_Task)

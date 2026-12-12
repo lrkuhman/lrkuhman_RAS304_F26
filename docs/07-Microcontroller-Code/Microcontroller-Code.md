@@ -25,7 +25,11 @@ The board works as a standalone obstacle sensor: it doesn't need the PC to run. 
 | [LiDAR_Visualizer.html](code/LiDAR_Visualizer.html) | LiDAR Console, the PC tool shown below. Opens in Chrome or Edge. |
 | [lidar_view.py](code/lidar_view.py) | Simple Python point-cloud viewer (pyserial, matplotlib, numpy) |
 | [lidar_rx.c](code/master_side/owen/lidar_rx.c) / [lidar_rx.h](code/master_side/owen/lidar_rx.h) | Receiver I wrote for Owen's MASTER board: reads my board's messages, detects a lost link and sends the `T`, `+` and `-` commands |
-| [main.c (MASTER)](code/master_side/owen/main.c) | Owen's MASTER code with the LiDAR display, range control, LED test and motor test added |
+| [main.c (MASTER)](code/master_side/owen/main.c) | Owen's MASTER code with the LiDAR display, range control, LED test, motor test, spray test and cliff readout added |
+| [spray_link.c](code/master_side/owen/spray_link.c) / [spray_link.h](code/master_side/owen/spray_link.h) | MASTER side of the link to Tony's Spray board (UART1, 9600 baud, sent on RF3) |
+| [cliff_link.c](code/master_side/owen/cliff_link.c) / [cliff_link.h](code/master_side/owen/cliff_link.h) | MASTER side of the cliff signal from Jae's Cliff board (RF0 input) |
+| [main.c (Spray board)](code/master_side/tony/main.c) / [original](code/master_side/tony/main_original.c) | Tony's Spray board firmware with the MASTER command input enabled, and his original file |
+| [main.c (Cliff board)](code/master_side/jae/main.c) / [original](code/master_side/jae/main_original.c) | Jae's Cliff board firmware with the RD2 cliff output added, and her original file |
 | [motor_link.c](code/master_side/owen/motor_link.c) / [motor_link.h](code/master_side/owen/motor_link.h) | MASTER side of the drive signal to Mimi's motor board (RD3) |
 | [main.c (motor board)](code/master_side/mimi/main.c) / [motor_test.c](code/master_side/mimi/motor_test.c) | Mimi's motor board firmware that follows the MASTER's drive signal, and a stand-alone motor loop test |
 | [README.md](code/README.md) | Full protocol, LED, button and jumper reference |
@@ -71,6 +75,8 @@ The baud rate, message format, meaning of `1`, report period and lost-LiDAR beha
 
 * **Owen's MASTER board:** I added `lidar_rx.c` and a display task to Owen's code. His LCD shows the link state in the main menu corner, "LIDAR:CLEAR 1250mm" or "LIDAR:OBSTACLE 466mm" on the printing screen, and the message count, message age and detection range on the System Status screen. UP and DOWN on that screen change my board's range, and his LED test also runs the same pattern on my board's LEDs. His receiver listens on RD1/RD2 with TTL input levels, and his transmit pin is open-drain, using my board's R4 pull-up (JP4 on).
 * **Mimi's motor board:** while printing and the LiDAR reports clear, Owen's RD3 toggles every 5 ms. Mimi's board drives both motors forward only while that toggling keeps arriving, so an obstacle, a lost LiDAR board, BACK or an unplugged cable stops the motors. Owen's Start Printing screen also has a 5-second motor test (UP) that ignores the LiDAR.
+* **Tony's Spray board:** while printing and the path is clear, Owen's board sends `1` to Tony's board every 200 ms (UART1 at 9600 baud on RF3, to Tony's J2 pin 7). It sends `0` to stop. Tony's board turns the spray off if the `1` messages stop arriving. DOWN on the Start Printing screen runs a 5-second spray test. Tested working.
+* **Jae's Cliff board:** Jae's RD2 output goes to Owen's RF0. High means cliff, and RF0's pull-up also reads as cliff if the wire is unplugged. Only the right sensor is used, because the left one did not respond in testing. A cliff stops the motors and spray, and the printing screen shows "PAUSED - CLIFF". The System Status screen shows `C:clear` or `C:CLIFF` live for testing.
 
 ## LEDs and Button
 
