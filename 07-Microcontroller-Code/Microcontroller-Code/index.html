@@ -1695,7 +1695,23 @@
 </tr>
 <tr>
 <td><a href="../code/master_side/owen/main.c">main.c (MASTER)</a></td>
-<td>Owen's MASTER code with the LiDAR display, range control, LED test and motor test added</td>
+<td>Owen's MASTER code with the LiDAR display, range control, LED test, motor test, spray test and cliff readout added</td>
+</tr>
+<tr>
+<td><a href="../code/master_side/owen/spray_link.c">spray_link.c</a> / <a href="../code/master_side/owen/spray_link.h">spray_link.h</a></td>
+<td>MASTER side of the link to Tony's Spray board (UART1, 9600 baud, sent on RF3)</td>
+</tr>
+<tr>
+<td><a href="../code/master_side/owen/cliff_link.c">cliff_link.c</a> / <a href="../code/master_side/owen/cliff_link.h">cliff_link.h</a></td>
+<td>MASTER side of the cliff signal from Jae's Cliff board (RF0 input)</td>
+</tr>
+<tr>
+<td><a href="../code/master_side/tony/main.c">main.c (Spray board)</a> / <a href="../code/master_side/tony/main_original.c">original</a></td>
+<td>Tony's Spray board firmware with the MASTER command input enabled, and his original file</td>
+</tr>
+<tr>
+<td><a href="../code/master_side/jae/main.c">main.c (Cliff board)</a> / <a href="../code/master_side/jae/main_original.c">original</a></td>
+<td>Jae's Cliff board firmware with the RD2 cliff output added, and her original file</td>
 </tr>
 <tr>
 <td><a href="../code/master_side/owen/motor_link.c">motor_link.c</a> / <a href="../code/master_side/owen/motor_link.h">motor_link.h</a></td>
@@ -1818,6 +1834,8 @@
 <ul>
 <li><strong>Owen's MASTER board:</strong> I added <code>lidar_rx.c</code> and a display task to Owen's code. His LCD shows the link state in the main menu corner, "LIDAR:CLEAR 1250mm" or "LIDAR:OBSTACLE 466mm" on the printing screen, and the message count, message age and detection range on the System Status screen. UP and DOWN on that screen change my board's range, and his LED test also runs the same pattern on my board's LEDs. His receiver listens on RD1/RD2 with TTL input levels, and his transmit pin is open-drain, using my board's R4 pull-up (JP4 on).</li>
 <li><strong>Mimi's motor board:</strong> while printing and the LiDAR reports clear, Owen's RD3 toggles every 5 ms. Mimi's board drives both motors forward only while that toggling keeps arriving, so an obstacle, a lost LiDAR board, BACK or an unplugged cable stops the motors. Owen's Start Printing screen also has a 5-second motor test (UP) that ignores the LiDAR.</li>
+<li><strong>Tony's Spray board:</strong> while printing and the path is clear, Owen's board sends <code>1</code> to Tony's board every 200 ms (UART1 at 9600 baud on RF3, to Tony's J2 pin 7). It sends <code>0</code> to stop. Tony's board turns the spray off if the <code>1</code> messages stop arriving. DOWN on the Start Printing screen runs a 5-second spray test. Tested working.</li>
+<li><strong>Jae's Cliff board:</strong> Jae's RD2 output goes to Owen's RF0. High means cliff, and RF0's pull-up also reads as cliff if the wire is unplugged. Only the right sensor is used, because the left one did not respond in testing. A cliff stops the motors and spray, and the printing screen shows "PAUSED - CLIFF". The System Status screen shows <code>C:clear</code> or <code>C:CLIFF</code> live for testing.</li>
 </ul>
 <h2 id="leds-and-button">LEDs and Button</h2>
 <table>

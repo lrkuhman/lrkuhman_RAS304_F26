@@ -99,13 +99,18 @@ CLIFF BOARD (Jae / Jaedyn H.) SIGNAL
     Cliff RD2 (J2 pin 1 on Jae's schematic)  ->  MASTER RF0
     Cliff J2 pin 8 (GND)                     --  MASTER GND
   One wire, one direction. Both Curiosity Nanos at 5 V logic. No UART.
-  Signal: RD2 HIGH = cliff on the left or right side (STOP), RD2 LOW = clear.
+  Signal: RD2 HIGH = cliff (STOP), RD2 LOW = floor seen. For now Jae's board drives
+  it from the RIGHT sensor only (MASTER_USES_LEFT_SENSOR = 0 in her newmain.c).
   The MASTER's RF0 has its weak pull-up on, so an unplugged, unpowered or still
   starting Cliff board reads HIGH = stop (fail-safe), and the level must hold for
   5 ms. While a cliff is signalled the MASTER stops the motors and the spray.
+  CLIFF TEST: Main menu -> System Status. The top-right corner shows the live signal:
+      C:clear  floor seen      C:CLIFF  cliff, or no signal from the Cliff board
+  Move a surface close to / away from Jae's right sensor and watch it change.
   Start Printing screen: right of row 2 shows  C--  clear   CLF  cliff / no signal,
   and row 1 reads "PAUSED - CLIFF" while the robot is stopped for it.
   Bench tests without the Cliff board: set CLIFF_ENABLED to 0 in cliff_link.h
   (the UP motor test and DOWN spray test ignore the cliff signal anyway).
-  Cliff board firmware: ../jae/Cliff_Board_JH (Jae's new calibration + the RD2 output).
+  Cliff board firmware: ../jae/Cliff_Sensor_Project_JH.X (Jae's MCC project, newmain.c
+  with two additions for the RD2 signal; hex: ../jae/Cliff_Board_JH.hex).
   Files here: cliff_link.c / cliff_link.h.
